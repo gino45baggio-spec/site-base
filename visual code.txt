@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ZOERATICOS45 | Central de Dados Cibernética V4</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" 
+          crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link href="https://fonts.googleapis.com/css2?family=Electrolize&display=swap" rel="stylesheet">
+    
+    <style>
+        /* ================================================= */
+        /* === CSS: LAYOUT E ESTILOS CYBER PUNK === */
+        /* ================================================= */
+
+        /* === RESET & VARIÁVEIS CYBER === */
+        :root {
+            --matrix-green: #00ff41; --matrix-dark: rgba(0, 0, 0, 0.98); --matrix-medium: rgba(10, 15, 10, 0.92);
+            --accent: #ff00ff; --glass: rgba(0, 5, 0, 0.88); --glass-light: rgba(0, 5, 0, 0.6);
+            --text-light: #f0fff0; --error-red: #ff3366;
+            --border-glow: 0 0 15px rgba(0, 255, 65, 0.7); --hover-glow: 0 0 25px rgba(255, 0, 255, 0.6);
+            --modal-bg: rgba(0, 0, 0, 0.95); 
+        }
+        * { box-sizing: border-box; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+        html, body { height: 100%; margin: 0; font-family: 'Electrolize', monospace, sans-serif; background: transparent; color: var(--text-light); overflow-x: hidden; transition: background 0.5s; }
+        #matrix-canvas { position: fixed; inset: 0; z-index: -2; display: block; background: #000; }
+        
+        /* === ANIMAÇÕES === */
+        @keyframes glitch-anim { 0% { transform: translate(0); text-shadow: 1px 0 var(--accent), -1px 0 var(--matrix-green); } 50% { transform: translate(2px, -2px); text-shadow: -1px 0 var(--accent), 1px 0 var(--matrix-green); } 100% { transform: translate(0); } }
+        .glitch-text { animation: glitch-anim 2s infinite alternate; }
+        
+        /* Notificações */
+        #notification-container { position: fixed; top: 20px; right: 20px; z-index: 1000; display: flex; flex-direction: column; gap: 10px; }
+        .notification { background: var(--matrix-green); color: #000; padding: 12px 20px; border-radius: 6px; box-shadow: 0 0 15px rgba(0, 255, 65, 0.7); opacity: 0; transform: translateX(100%); transition: all 0.5s cubic-bezier(0.2, 0.8, 0.5, 1); font-weight: bold; border-left: 5px solid var(--matrix-green); }
+        .notification.error { background: var(--error-red); color: white; box-shadow: 0 0 15px rgba(255, 51, 102, 0.7); border-left-color: var(--accent); }
+        .notification.show { opacity: 1; transform: translateX(0); }
+
+        /* === MENU LATERAL & RELÓGIO === */
+        .menu-lateral { 
+            position: fixed; left: 0; top: 0; height: 100%; width: 250px; background: var(--matrix-dark); 
+            padding: 20px 14px; display: flex; flex-direction: column; gap: 12px; z-index: 40; 
+            box-shadow: 5px 0 30px rgba(0, 0, 0, 0.95); overflow-y: auto; border-right: 2px solid var(--matrix-green); 
+        }
+        .brand { font-weight: 900; font-size: 1.8em; color: var(--matrix-green); text-align: center; margin-bottom: 18px; text-shadow: var(--border-glow); }
+        .menu-lateral a { color: var(--text-light); text-decoration: none; padding: 14px 18px; border-radius: 8px; display: flex; align-items: center; gap: 14px; transition: all 0.3s ease; border-left: 3px solid transparent; font-weight: 600; }
+        .menu-lateral a i { color: var(--matrix-green); font-size: 1.25em; transition: color 0.3s; }
+        .menu-lateral a:hover, .menu-lateral a.active { background: rgba(0, 255, 65, 0.1); color: white; padding-left: 28px; border-left-color: var(--accent); box-shadow: 0 0 12px rgba(255, 0, 255, 0.25); }
+        
+        /* Relógio Lateral: Fixo na parte inferior do menu */
+        .relogio-lateral {
+            margin-top: auto; 
+            padding-top: 20px;
+            border-top: 1px dashed rgba(0, 255, 65, 0.3);
+            font-size: 1.1em; 
+            color: var(--matrix-green); 
+            text-align: center; 
+            line-height: 1.4; 
+            text-shadow: 0 0 8px rgba(0, 255, 65, 0.6);
+        }
+        
+        /* === MAIN & HEADER === */
+        main { 
+            margin-left: 250px; 
+            padding: 45px; 
+            min-height: 100vh; 
+            z-index: 2; 
+            position: relative; 
+            background: var(--glass-light); 
+            backdrop-filter: blur(10px) saturate(1.1); 
+            -webkit-backdrop-filter: blur(10px) saturate(1.1); 
+        }
+        
+        .content-container { max-width: 1200px; margin: 0 auto; padding-top: 20px; }
+
+        .top-banner { background: var(--error-red); color: white; padding: 10px; text-align: center; border-radius: 5px; margin-bottom: 30px; border: 2px solid var(--accent); font-weight: bold; }
+        
+        .header { 
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+        .header h1 { color: var(--matrix-green); text-shadow: 0 0 15px rgba(0, 255, 65, 0.8); margin: 0; font-size: 2.5em; }
+        
+        .section { background: var(--glass); padding: 40px; border-radius: 18px; margin-bottom: 40px; border: 1px solid rgba(0, 255, 65, 0.25); box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8); position: relative; overflow: hidden; display: none; }
+        h2 { color: var(--accent); text-shadow: 0 0 6px rgba(255, 0, 255, 0.6); border-bottom: 2px dashed rgba(255, 0, 255, 0.15); padding-bottom: 6px; margin: 25px 0 22px; text-transform: uppercase; letter-spacing: 1px; }
+        
+        .button-base { background: var(--matrix-green); border: none; color: #000; padding: 15px 24px; border-radius: 10px; cursor: pointer; font-weight: 800; box-shadow: 0 0 12px rgba(0, 255, 65, 0.5); transition: all 0.3s; position: relative; overflow: hidden; text-transform: uppercase; letter-spacing: 1.2px; font-size: 1.05em; }
+        .button-base:hover { background: var(--accent); color: white; box-shadow: var(--hover-glow); }
+
+        /* === ESTILOS MINIGAME SLOT === */
+        #minigame-secao { border: 1px solid rgba(255, 0, 255, 0.25); box-shadow: 0 18px 45px rgba(0, 0, 0, 0.8), 0 0 25px var(--accent); text-align: center; }
+        .slot-display { 
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; background: rgba(0, 0, 0, 0.9); 
+            border: 5px solid var(--matrix-green); border-radius: 8px; padding: 5px; margin: 25px auto; 
+            max-width: 480px; box-shadow: inset 0 0 20px rgba(0, 255, 65, 0.5); position: relative; 
+            overflow: hidden; height: 225px; 
+        }
+        .slot-reel { position: relative; height: 215px; overflow: hidden; }
+        .slot-reel-wrapper { width: 100%; }
+        .slot-symbol { 
+            height: 75px; display: flex; justify-content: center; align-items: center; font-size: 3.5em; 
+            font-weight: 900; color: var(--text-light); text-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+            transition: all 0.1s;
+        }
+        .slot-symbol .fa-solid { font-size: 1em; } 
+        .slot-symbol.win-glitch { animation: glitch-anim 0.2s infinite alternate; }
+        .center-mask { 
+            position: absolute; top: 70px; left: 0; right: 0; height: 75px; 
+            border-top: 3px solid var(--accent); border-bottom: 3px solid var(--accent); 
+            background: rgba(255, 0, 255, 0.1); z-index: 10;
+        }
+        .win-line {
+            position: absolute; top: 107.5px; left: 0; right: 0; height: 5px;
+            background: var(--matrix-green); box-shadow: 0 0 20px var(--matrix-green);
+            z-index: 15; opacity: 0; transition: opacity 0.3s;
+        }
+        .win-line.active { opacity: 1; }
+        .slot-controls { margin-top: 25px; display: flex; justify-content: center; align-items: center; gap: 20px; }
+        .jackpot-info { 
+            background: var(--matrix-dark); border: 2px solid var(--matrix-green); padding: 10px 20px; margin-bottom: 20px; border-radius: 10px; 
+            display: flex; justify-content: space-around; flex-wrap: wrap; gap: 10px; font-size: 0.9em; 
+            max-width: 600px; margin: 20px auto; text-shadow: 0 0 8px rgba(0, 255, 65, 0.7); 
+        }
+        
+        /* === ESTILOS DATA GALLERY (40 ABAS) === */
+        #vendas-container {
+            display: flex; flex-wrap: wrap; gap: 20px; justify-content: center; margin-top: 30px;
+        }
+        .venda-card {
+            background: var(--matrix-medium); border: 2px solid var(--accent); border-radius: 10px;
+            overflow: hidden; width: 280px; box-shadow: 0 0 15px rgba(255, 0, 255, 0.4);
+            transition: transform 0.3s, box-shadow 0.3s; cursor: pointer; position: relative; padding-top: 150px; 
+        }
+        .venda-card:hover { transform: translateY(-5px); box-shadow: 0 5px 25px var(--accent); }
+        
+        .venda-imagem { position: absolute; top: 0; left: 0; width: 100%; height: 150px; object-fit: cover; opacity: 0.9; }
+        
+        .venda-info { padding: 15px; position: relative; } 
+        .venda-info h3 { margin-top: 0; font-size: 1.1em; color: var(--matrix-green); }
+        .venda-info p { font-size: 0.85em; margin: 5px 0; color: rgba(240, 255, 240, 0.7); }
+        .venda-info .button-base { padding: 8px 15px; margin-top: 10px; font-size: 0.8em; }
+
+        .gallery-controls { display: flex; justify-content: flex-end; margin-bottom: 20px; }
+        
+        /* === ESTILOS LOJA/CARRETEL === */
+        #produtos-container {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 30px 0; 
+        }
+        .produto-carretel {
+            width: 100%; padding-top: 100%; position: relative; overflow: hidden;
+            background: var(--matrix-medium); border: 2px solid var(--matrix-green);
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.4); transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+        .produto-carretel:hover { transform: scale(1.05); box-shadow: 0 0 25px var(--accent); z-index: 10; }
+        .produto-carretel img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.9; transition: opacity 0.3s; }
+        .produto-overlay {
+            position: absolute; bottom: 0; width: 100%; background: rgba(0, 0, 0, 0.7);
+            color: white; padding: 8px 10px; font-size: 0.85em; font-weight: bold; text-align: center;
+        }
+
+        /* === ESTILOS MODAL DE AUTENTICAÇÃO === */
+        #auth-modal { position: fixed; inset: 0; background: var(--modal-bg); z-index: 100; display: none; justify-content: center; align-items: center; backdrop-filter: blur(5px); }
+        .modal-content { background: var(--matrix-dark); width: 90%; max-width: 450px; padding: 30px; border-radius: 12px; border: 3px solid var(--accent); box-shadow: 0 0 35px rgba(255, 0, 255, 0.8); position: relative; }
+        .close-button { position: absolute; top: 10px; right: 15px; font-size: 1.5em; color: var(--error-red); cursor: pointer; }
+        .auth-form input { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid var(--matrix-green); background: rgba(0, 0, 0, 0.8); color: var(--text-light); border-radius: 5px; }
+        .form-switch { text-align: center; margin-top: 20px; font-size: 0.9em; }
+        .form-switch a { color: var(--accent); cursor: pointer; text-decoration: underline; }
+
+        /* === ESTILOS RODAPÉ DE BANNERS === */
+        #footer-banner-secao { padding: 30px 0 15px; margin-top: 40px; border-top: 2px solid var(--accent); background: var(--matrix-dark); text-align: center; }
+        .banner-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; text-align: center; max-width: 900px; margin: 20px auto 0; }
+        .banner-item { background: var(--matrix-medium); padding: 20px; border-radius: 8px; border: 1px solid rgba(255, 0, 255, 0.2); box-shadow: 0 0 10px rgba(255, 0, 255, 0.3); transition: background 0.3s; cursor: pointer; }
+        .banner-item:hover { background: rgba(255, 0, 255, 0.1); }
+
+        /* Media Query para telas menores */
+        @media (max-width: 900px) {
+            .menu-lateral { width: 100%; height: auto; position: static; border-right: none; }
+            .relogio-lateral { margin-top: 15px; padding-top: 15px; border-top: 1px dashed rgba(0, 255, 65, 0.3); } 
+            main { margin-left: 0; padding: 20px; }
+            .header { flex-direction: column; text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <div id="notification-container"></div>
+    <canvas id="matrix-canvas"></canvas>
+    
+    <div id="auth-modal" style="display: none;">
+        <div class="modal-content">
+            <span class="close-button" onclick="App.togglePainel()"><i class="fas fa-times"></i></span>
+            <h2 id="auth-title"><i class="fas fa-user-lock"></i> LOGIN DE ACESSO</h2>
+            
+            <form class="auth-form" id="login-form">
+                <input type="text" id="login-user" placeholder="Nome de Usuário Tático" required>
+                <input type="password" id="login-pass" placeholder="Senha de Encriptação" required>
+                <button type="submit" class="button-base" style="width: 100%;">
+                    <i class="fas fa-sign-in-alt"></i> ACESSAR O SISTEMA
+                </button>
+            </form>
+
+            <form class="auth-form" id="register-form" style="display: none;">
+                <input type="email" id="register-email" placeholder="Endereço de E-mail (Oculto)" required>
+                <input type="text" id="register-user" placeholder="Escolha um Usuário Tático" required>
+                <input type="password" id="register-pass" placeholder="Crie uma Senha Forte" required>
+                <input type="password" id="register-confirm" placeholder="Confirme a Senha" required>
+                <button type="submit" class="button-base" style="width: 100%; background: var(--accent);">
+                    <i class="fas fa-user-plus"></i> REGISTRAR NOVO HACKER
+                </button>
+            </form>
+
+            <div class="form-switch">
+                <p id="switch-to-register">Não tem acesso? <a onclick="App.switchAuthMode('register')">REGISTRAR</a></p>
+                <p id="switch-to-login" style="display: none;">Já tem conta? <a onclick="App.switchAuthMode('login')">FAZER LOGIN</a></p>
+            </div>
+        </div>
+    </div>
+
+    <nav class="menu-lateral">
+        <div class="brand glitch-text">ZOERATICOS45 V4</div>
+        <a href="#" id="link-minigame" onclick="App.showSection('minigame-secao', this)"><i class="fas fa-dice"></i> <span>Minigame Slot</span></a>
+        <a href="#" id="link-galeria" class="active" onclick="App.showSection('galeria-secao', this)"><i class="fas fa-database"></i> <span>Data Gallery</span></a>
+        <a href="#" id="link-loja" onclick="App.showSection('loja-secao', this)"><i class="fas fa-shopping-bag"></i> <span>Produtos Cyber</span></a>
+        <a href="#" onclick="App.abrirSuporte()"><i class="fas fa-phone-alt"></i> <span>Suporte Tático</span></a>
+        <a href="#" id="link-auth" onclick="App.togglePainel(true)"><i class="fas fa-user-lock"></i> <span>Auth Panel</span></a>
+        
+        <div class="relogio-lateral" id="relogio">--:--:--<br>--/--/----</div> 
+    </nav>
+    
+    <main>
+        <div class="top-banner glitch-text">
+            <i class="fas fa-exclamation-triangle"></i> ATENÇÃO: CENTRAL DE DADOS V4 ONLINE - RISCO DE INTRUSÃO MÁXIMO <i class="fas fa-exclamation-triangle"></i>
+        </div>
+        
+        <div class="content-container"> 
+            
+            <header class="header">
+                <h1 class="glitch-text"><i class="fas fa-brain"></i> ZOERATICOS45 CENTRAL V4</h1>
+            </header>
+
+            <section class="section" id="minigame-secao" style="display: none;">
+                <h2><i class="fas fa-dice"></i> MINIGAME SLOT - PROTOCOLO BESTIAL (4x3)</h2>
+                
+                <div class="jackpot-info">
+                    <div class="jackpot-item"><span class="jackpot-label">CRÉDITOS</span> <span class="jackpot-value" id="slot-credits-value">1000.00</span></div>
+                    <div class="jackpot-item"><span class="jackpot-label">APOSTA</span> <span class="jackpot-value" id="slot-bet-value">10.00</span></div>
+                    <div class="jackpot-item"><span class="jackpot-label">GANHO</span> <span class="jackpot-value" id="slot-win-value">0.00</span></div>
+                </div>
+
+                <div class="slot-display" id="slot-display">
+                    <div class="center-mask"></div> 
+                    <div class="slot-reel" data-reel="0"><div class="slot-reel-wrapper"></div></div>
+                    <div class="slot-reel" data-reel="1"><div class="slot-reel-wrapper"></div></div>
+                    <div class="slot-reel" data-reel="2"><div class="slot-reel-wrapper"></div></div>
+                    <div class="slot-reel" data-reel="3"><div class="slot-reel-wrapper"></div></div> 
+                    <div class="win-line" id="win-line"></div>
+                </div>
+
+                <div class="slot-controls">
+                    <button class="button-base slot-bet-btn" onclick="App.changeBet(-10)">-10</button>
+                    <button class="button-base slot-bet-btn" onclick="App.changeBet(-1)">-1</button>
+                    <button class="button-base" id="spin-button" onclick="App.spinSlot()"><i class="fas fa-sync-alt"></i> SPIN</button>
+                    <button class="button-base slot-bet-btn" onclick="App.changeBet(1)">+1</button>
+                    <button class="button-base slot-bet-btn" onclick="App.changeBet(10)">+10</button>
+                </div>
+            </section>
+            
+            <section class="section" id="galeria-secao" style="display: block;">
+                <h2><i class="fas fa-database"></i> DATA GALLERY - ABAS DE VENDA (**40** Registros)</h2>
+                <p>Seção de visualização das suas abas de vendas ativas e dados de dropshipping. Clique em um cartão para mais detalhes. **As 40 abas foram geradas abaixo.**</p>
+                
+                <div class="gallery-controls">
+                    <button class="button-base" onclick="App.togglePainel(true)">
+                        <i class="fas fa-sign-in-alt"></i> REGISTRO/LOGIN RÁPIDO
+                    </button>
+                </div>
+
+                <div id="vendas-container">
+                    <script>
+                        // Script para gerar os 40 cards da Data Gallery
+                        const App_VendaData = [];
+                        const colors = ['ff00ff', '00ff41', 'ff3366', '87ceeb', 'ffa500', '9370db', '7fffd4'];
+                        const titles = ['Gadgets Táticos', 'Vestuário Neon Tech', 'Componentes de Alto Risco', 'Drones de Vigilância', 'Software Ilegal', 'Implantes Biónicos', 'Kits de Sobrevivência'];
+                        const icons = ['fas fa-microchip', 'fas fa-tshirt', 'fas fa-hdd', 'fas fa-drone', 'fas fa-bug', 'fas fa-hand-sparkles', 'fas fa-shield-alt'];
+                        
+                        for (let i = 1; i <= 40; i++) {
+                            const index = i - 1;
+                            const color = colors[index % colors.length];
+                            const title = titles[index % titles.length];
+                            const icon = icons[index % icons.length];
+                            const status = (i % 5 === 0) ? 'PAUSADO' : 'ATIVO';
+                            const conversion = (Math.random() * 7 + 1).toFixed(1); 
+                            const isPaused = status === 'PAUSADO';
+
+                            App_VendaData.push(`
+                                <div class="venda-card ${isPaused ? 'paused-card' : ''}" onclick="${isPaused ? '' : `App.viewDetails('venda${i.toString().padStart(3, '0')}')`}">
+                                    <img src="https://via.placeholder.com/300x150/${color}/000000?text=VENDA+${i.toString().padStart(2, '0')}" 
+                                            alt="${title}" class="venda-imagem">
+                                    <div class="venda-info">
+                                        <h3><i class="${icon}"></i> Venda ${i.toString().padStart(3, '0')} - ${title}</h3>
+                                        <p>Status: **${status}** | Conversão: ${conversion}%</p>
+                                        <p>Último Update: ${Math.floor(Math.random() * 30 + 1)}/11/2025 ${Math.floor(Math.random() * 24).toString().padStart(2, '0')}:30</p>
+                                        <button class="button-base small-button ${isPaused ? 'disabled' : ''}" ${isPaused ? 'disabled' : ''}>
+                                            ${isPaused ? 'Reativar' : 'Ver Dashboard'}
+                                        </button>
+                                    </div>
+                                </div>
+                            `);
+                        }
+                        document.write(App_VendaData.join('')); 
+                    </script>
+                    
+                </div>
+            </section>
+            
+            <section class="section" id="loja-secao" style="display: none;">
+                    <h2><i class="fas fa-shopping-bag"></i> PRODUTOS CYBER - FEED DE CARRETÉIS (**20** Carretéis)</h2>
+                    <p>Catálogo de produtos táticos em formato de feed. **20 carretéis de imagem** em linhas de 4, gerados abaixo.</p>
+                    
+                    <div id="produtos-container">
+                        <script>
+                            // Script para gerar os 20 carretéis
+                            const App_CarretelData = [];
+                            const prod_colors_carretel = ['00ff41', 'ff00ff', 'ff3366', '87ceeb'];
+                            
+                            for (let i = 1; i <= 20; i++) {
+                                const index = i - 1;
+                                const color = prod_colors_carretel[index % prod_colors_carretel.length];
+                                const type = (i % 3 === 0) ? 'Hardware' : 'Software';
+
+                                App_CarretelData.push(`
+                                    <div class="produto-carretel" onclick="App.viewProductCarretel('PROD-${i.toString().padStart(2, '0')}')">
+                                        <img src="https://via.placeholder.com/400/${color}/000000?text=CYBER+PROD+${i}" 
+                                                alt="Produto Cyber ${i}">
+                                        <div class="produto-overlay">
+                                            ${type} #ID: ${i.toString().padStart(2, '0')}
+                                        </div>
+                                    </div>
+                                `);
+                            }
+                            document.write(App_CarretelData.join('')); 
+                        </script>
+                    </div>
+            </section>
+
+        </div> 
+        
+        <section id="footer-banner-secao">
+            <div class="content-container"> 
+                <h2><i class="fas fa-ad"></i> PAINEL DE PUBLICIDADE TÁTICA</h2>
+                <div class="banner-grid">
+                    <div class="banner-item" onclick="App.showNotification('Link Patrocinado: Rastreamento Ativado.', true)">
+                        <h3>CRYPTO BOOST</h3>
+                        <p>Aumente seus créditos em 200%. Risco Alto.</p>
+                    </div>
+                    <div class="banner-item" onclick="App.showNotification('Link Patrocinado: Falha de Segurança Detectada.', false)">
+                        <h3>VPN INDETECTÁVEL</h3>
+                        <p>Mantenha-se anônimo. Otimização de latência máxima.</p>
+                    </div>
+                    <div class="banner-item" onclick="App.showNotification('Link Patrocinado: Download de Esquemas Imediato.', true)">
+                        <h3>ESQUEMAS BÍBLICOS</h3>
+                        <p>Planos de invasão e diagramas de infraestrutura.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+    </main>
+    
+    <script>
+        const App = {
+            // SÍMBOLOS DO SLOT
+            slotSymbols: [
+                { html: '<i class="fa-solid fa-skull" style="color: #FFD700;"></i>', value: 500, name: 'Cranio-Dourado' }, 
+                { html: '<i class="fa-solid fa-microchip" style="color: #FF8C00;"></i>', value: 300, name: 'Microchip-Laranja' }, 
+                { html: '<i class="fa-solid fa-bug" style="color: #00FF00;"></i>', value: 100, name: 'Bug-Verde' },
+                { html: '<i class="fa-solid fa-robot" style="color: #FF3366;"></i>', value: 50, name: 'Robô-Rosa' },
+                { html: '<i class="fa-solid fa-bolt" style="color: #87ceeb;"></i>', value: 20, name: 'Raio-Azul' }, 
+                { html: '<i class="fa-solid fa-lock" style="color: #808080;"></i>', value: 10, name: 'Cadeado-Cinza' }
+            ],
+            slotReels: [],
+            // Tenta carregar créditos do local storage, senão define 1000
+            slotCredits: parseFloat(localStorage.getItem('userCredits')) || 1000.00, 
+            slotBet: 10.00,
+            minBet: 5.00,
+            maxBet: 500.00,
+            spinDuration: 1000, 
+            isSpinning: false,
+            
+            // --- INICIALIZAÇÃO ---
+            init: function() {
+                this.updateClock();
+                setInterval(this.updateClock.bind(this), 1000);
+                this.initSlotGame();
+                this.showSection('galeria-secao', document.getElementById('link-galeria')); 
+                this.setupMatrixCanvas(); 
+                this.setupAuthForms(); 
+            },
+
+            // --- UTILS ---
+            updateClock: function() {
+                const now = new Date();
+                const time = now.toLocaleTimeString('pt-BR');
+                const date = now.toLocaleDateString('pt-BR');
+                const relogioElement = document.getElementById('relogio');
+                if (relogioElement) {
+                    relogioElement.innerHTML = `${time}<br>${date}`;
+                }
+            },
+            showNotification: function(message, isSuccess = true) {
+                const container = document.getElementById('notification-container');
+                const note = document.createElement('div');
+                note.className = 'notification ' + (isSuccess ? '' : 'error');
+                note.textContent = message;
+                container.appendChild(note);
+                setTimeout(() => { note.classList.add('show'); }, 10);
+                setTimeout(() => { note.classList.remove('show'); setTimeout(() => note.remove(), 500); }, 4000);
+            },
+            showSection: function(sectionId, element) {
+                document.querySelectorAll('main .section').forEach(section => { section.style.display = 'none'; });
+                const targetSection = document.getElementById(sectionId);
+                if (targetSection) targetSection.style.display = 'block';
+                document.querySelectorAll('.menu-lateral a').forEach(a => a.classList.remove('active'));
+                if (element) element.classList.add('active');
+            },
+            abrirSuporte: function() { this.showNotification('Conectando ao Suporte Tático... (Simulação)', true); },
+            setupMatrixCanvas: function() {
+                const canvas = document.getElementById('matrix-canvas');
+                if (!canvas) return;
+                const ctx = canvas.getContext('2d');
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+                ctx.fillStyle = "#000000";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+            },
+            viewDetails: function(vendaId) {
+                this.showNotification(`Carregando Dashboard da ${vendaId}... (Simulação)`, true);
+            },
+            viewProductCarretel: function(productId) {
+                this.showNotification(`Visualizando detalhes do ${productId} (Simulação de Carretel)`, true);
+            },
+            
+            // --- AUTENTICAÇÃO E MODAL ---
+            togglePainel: function(show = null) {
+                const modal = document.getElementById('auth-modal');
+                if (show === true || (show === null && modal.style.display === 'none')) {
+                    modal.style.display = 'flex';
+                } else {
+                    modal.style.display = 'none';
+                    this.updateSlotDisplay(); 
+                }
+            },
+            switchAuthMode: function(mode) {
+                const loginForm = document.getElementById('login-form');
+                const registerForm = document.getElementById('register-form');
+                const title = document.getElementById('auth-title');
+                const switchReg = document.getElementById('switch-to-register');
+                const switchLog = document.getElementById('switch-to-login');
+
+                if (mode === 'register') {
+                    loginForm.style.display = 'none';
+                    registerForm.style.display = 'block';
+                    title.innerHTML = '<i class="fas fa-user-plus"></i> REGISTRO DE HACKER';
+                    switchReg.style.display = 'none';
+                    switchLog.style.display = 'block';
+                } else {
+                    loginForm.style.display = 'block';
+                    registerForm.style.display = 'none';
+                    title.innerHTML = '<i class="fas fa-user-lock"></i> LOGIN DE ACESSO';
+                    switchReg.style.display = 'block';
+                    switchLog.style.display = 'none';
+                }
+            },
+            setupAuthForms: function() {
+                // --- LOGIN FORM ---
+                document.getElementById('login-form').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const user = document.getElementById('login-user').value;
+                    const pass = document.getElementById('login-pass').value;
+
+                    App.showNotification(`Tentativa de Login para: ${user}...`, true);
+                    
+                    // Altere 'http://localhost:3000' se seu servidor estiver em outra URL/Porta
+                    fetch('http://localhost:3000/api/login', { 
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ username: user, password: pass })
+                    })
+                    .then(response => {
+                        if (!response.ok) { return response.json().then(err => { throw new Error(err.message || 'Falha na autenticação.'); }); }
+                        return response.json();
+                    })
+                    .then(data => {
+                        localStorage.setItem('userToken', data.token || 'simulated_token'); 
+                        App.slotCredits = data.credits || 1500.00; 
+                        localStorage.setItem('userCredits', App.slotCredits); // SALVA OS CRÉDITOS
+                        App.updateSlotDisplay();
+                        App.showNotification('Acesso Concedido. Bem-vindo(a) de volta, Agente.', true);
+                        App.togglePainel(false); 
+                    })
+                    .catch(error => {
+                        // FALLBACK: SIMULAÇÃO ROBUSTA DE LOGIN (Quando o servidor está desligado)
+                        if (error.message.includes('Failed to fetch') || error.message.includes('status: 404')) {
+                           App.showNotification('Simulação de Login OK (Servidor não conectado). Créditos simulados injetados.', true);
+                           App.slotCredits = parseFloat(localStorage.getItem('userCredits')) || 1500.00; // Mantém ou define 1500
+                           localStorage.setItem('userCredits', App.slotCredits); 
+                           localStorage.setItem('userToken', 'simulated_token');
+                           App.updateSlotDisplay(); 
+                           App.togglePainel(false); 
+                           return;
+                        }
+                        App.showNotification(`ERRO TÁTICO: ${error.message}`, false);
+                    });
+                });
+                
+                // --- REGISTER FORM --- 
+                document.getElementById('register-form').addEventListener('submit', function(e) {
+                    e.preventDefault();
+                    const email = document.getElementById('register-email').value;
+                    const user = document.getElementById('register-user').value;
+                    const pass = document.getElementById('register-pass').value;
+                    const confirmPass = document.getElementById('register-confirm').value;
+                    
+                    if (pass !== confirmPass) { App.showNotification('Erro: Senhas não conferem!', false); return; }
+
+                    fetch('http://localhost:3000/api/register', { 
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ email: email, username: user, password: pass })
+                    })
+                    .then(response => {
+                        if (!response.ok) { return response.json().then(err => { throw new Error(err.message || 'Falha no registro.'); }); }
+                        return response.json();
+                    })
+                    .then(data => {
+                        App.showNotification('Registro Completo. Seu perfil foi criado!', true);
+                        setTimeout(() => { App.switchAuthMode('login'); }, 2000);
+                    })
+                    .catch(error => {
+                        // FALLBACK: SIMULAÇÃO DE REGISTRO
+                        if (error.message.includes('Failed to fetch') || error.message.includes('status: 404')) {
+                           App.showNotification('Simulação de Registro OK (Servidor não conectado). Prossiga para Login.', true);
+                           setTimeout(() => { App.switchAuthMode('login'); }, 2000);
+                           return;
+                        }
+                        App.showNotification(`ERRO TÁTICO: ${error.message}`, false);
+                    });
+                });
+            },
+
+            // --- MINIGAME SLOT ---
+            updateSlotDisplay: function() {
+                // Sincroniza créditos com o local storage
+                this.slotCredits = parseFloat(localStorage.getItem('userCredits')) || this.slotCredits;
+                document.getElementById('slot-credits-value').textContent = this.slotCredits.toFixed(2);
+                document.getElementById('slot-bet-value').textContent = this.slotBet.toFixed(2);
+                const spinButton = document.getElementById('spin-button');
+                if (spinButton) {
+                    spinButton.disabled = this.isSpinning;
+                }
+            },
+            changeBet: function(amount) {
+                if (this.isSpinning) return;
+                let newBet = this.slotBet + amount;
+                newBet = Math.round(newBet * 100) / 100; 
+                if (newBet >= this.minBet && newBet <= this.maxBet) {
+                    this.slotBet = newBet;
+                    this.updateSlotDisplay();
+                } else {
+                    this.showNotification(`Aposta deve estar entre R$ ${this.minBet.toFixed(2)} e R$ ${this.maxBet.toFixed(2)}.`, false);
+                }
+            },
+            generateReelSymbols: function(count) {
+                const reel = [];
+                for (let i = 0; i < count; i++) {
+                    let pool = [];
+                    this.slotSymbols.forEach(symbol => {
+                        // Ponderação para símbolos mais raros
+                        const weight = 6 - (symbol.value / 100); 
+                        for(let j=0; j < (weight > 0 ? weight : 1); j++) {
+                            pool.push(symbol);
+                        }
+                    });
+                    reel.push(pool[Math.floor(Math.random() * pool.length)]);
+                }
+                return reel;
+            },
+            initSlotGame: function() {
+                this.slotReels = Array.from(document.querySelectorAll('.slot-reel'));
+                this.slotReels.forEach(reel => {
+                    const wrapper = reel.querySelector('.slot-reel-wrapper');
+                    const symbolsData = this.generateReelSymbols(23); 
+                    wrapper.innerHTML = symbolsData.map(s => `<div class="slot-symbol" data-value="${s.value}">${s.html}</div>`).join('');
+                });
+                this.updateSlotDisplay();
+            },
+            
+            spinSlot: function() {
+                if (this.isSpinning) return;
+                
+                this.updateSlotDisplay();
+                if (this.slotCredits < this.slotBet) {
+                    this.showNotification('Créditos insuficientes para a aposta!', false);
+                    return;
+                }
+
+                const token = localStorage.getItem('userToken');
+                if (!token) {
+                    this.showNotification('Acesso negado. Faça Login primeiro!', false);
+                    App.togglePainel(true);
+                    return;
+                }
+
+                this.isSpinning = true;
+                document.getElementById('spin-button').disabled = true;
+                document.getElementById('slot-win-value').textContent = (0).toFixed(2);
+                document.getElementById('win-line').classList.remove('active');
+
+                // 1. DEDUÇÃO LOCAL IMEDIATA
+                this.slotCredits = this.slotCredits - this.slotBet;
+                localStorage.setItem('userCredits', this.slotCredits); 
+                this.updateSlotDisplay();
+
+                // LÓGICA DE COMUNICAÇÃO (Chama a API no servidor Node.js na porta 3000)
+                fetch('http://localhost:3000/api/slot/spin', { 
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                    body: JSON.stringify({ betAmount: this.slotBet })
+                })
+                .then(response => {
+                    if (!response.ok) { throw new Error('Falha no Spin. Código de status: ' + response.status); }
+                    return response.json();
+                })
+                .then(data => {
+                    // Mapeia o nome do símbolo retornado pelo servidor para o HTML do símbolo
+                    const resultsHtml = data.finalSymbols.map(name => {
+                        const symbol = App.slotSymbols.find(s => s.name.toLowerCase().includes(name.toLowerCase()));
+                        return symbol ? symbol.html : App.slotSymbols[App.slotSymbols.length - 1].html;
+                    });
+                    
+                    App.animateSpin(resultsHtml, data.winAmount, data.newCredits);
+                })
+                .catch(error => {
+                    // FALLBACK: SIMULAÇÃO COMPLETA (Se a API falhar)
+                    if (error.message.includes('Failed to fetch') || error.message.includes('status: 404')) {
+                        const simulatedSymbols = (Math.random() > 0.6) ? 
+                            ['Cranio-Dourado', 'Bug-Verde', 'Bug-Verde', 'Robô-Rosa'] : 
+                            ['Microchip-Laranja', 'Microchip-Laranja', 'Microchip-Laranja', 'Robô-Rosa']; 
+                        
+                        const simulatedResultsHtml = simulatedSymbols.map(name => {
+                            const symbol = App.slotSymbols.find(s => s.name.toLowerCase().includes(name.toLowerCase()));
+                            return symbol ? symbol.html : App.slotSymbols[App.slotSymbols.length - 1].html;
+                        });
+                        
+                        let simulatedWin = 0;
+                        if (simulatedSymbols[0] === simulatedSymbols[1] && simulatedSymbols[0] === simulatedSymbols[2]) {
+                            simulatedWin = 150.00; // Ganho base simulado
+                        }
+                        
+                        // O ganho é adicionado ao que restou após a dedução inicial
+                        const newCredits = this.slotCredits + simulatedWin; 
+                        
+                        App.animateSpin(simulatedResultsHtml, simulatedWin, newCredits);
+                        
+                        this.showNotification(`Simulação de Spin Completa (Servidor Desconectado). Ganho: R$ ${simulatedWin.toFixed(2)}`, simulatedWin > 0);
+                        return;
+                    }
+                    this.showNotification(`ERRO TÁTICO: ${error.message}. Créditos perdidos na aposta!`, false);
+                    this.isSpinning = false;
+                    document.getElementById('spin-button').disabled = false;
+                    this.updateSlotDisplay();
+                    this.resetReelTransitions();
+                });
+            },
+            
+            // MÉTODO: Controla a animação do carretel
+            animateSpin: function(results, winAmount, newCredits) {
+                const reelHeight = 75; 
+                let maxSpinTime = 0;
+
+                this.slotReels.forEach((reel, index) => {
+                    const wrapper = reel.querySelector('.slot-reel-wrapper');
+                    const finalSymbolHtml = results[index];
+                    const symbolsData = this.generateReelSymbols(27); 
+                    const finalSymbol = this.slotSymbols.find(s => s.html === finalSymbolHtml);
+                    const insertIndex = 26; 
+                    symbolsData[insertIndex] = finalSymbol; 
+                    
+                    wrapper.innerHTML = symbolsData.map(s => `<div class="slot-symbol" data-value="${s.value}">${s.html}</div>`).join('');
+                    const stopPosition = (insertIndex - 1) * -reelHeight; 
+                    const spinTime = this.spinDuration + (index * 200); 
+                    maxSpinTime = Math.max(maxSpinTime, spinTime);
+
+                    wrapper.style.transition = `transform ${spinTime / 1000}s ease-out`;
+                    wrapper.style.transform = `translateY(${stopPosition}px)`;
+                });
+
+                // Finaliza a jogada e atualiza créditos
+                setTimeout(() => {
+                    this.slotCredits = newCredits; 
+                    localStorage.setItem('userCredits', newCredits); 
+                    document.getElementById('slot-win-value').textContent = winAmount.toFixed(2);
+                    this.updateSlotDisplay();
+                    this.resetReelTransitions();
+                    this.isSpinning = false;
+                    document.getElementById('spin-button').disabled = false;
+
+                    if (winAmount > 0) {
+                        this.showNotification(`GANHO CIBERNÉTICO: R$ ${winAmount.toFixed(2)}`, true);
+                        document.getElementById('win-line').classList.add('active');
+                    }
+                }, maxSpinTime + 100);
+            },
+            resetReelTransitions: function() {
+                this.slotReels.forEach(reel => {
+                    const wrapper = reel.querySelector('.slot-reel-wrapper');
+                    wrapper.style.transition = '';
+                });
+            }
+        };
+
+        // Inicialização do App
+        document.addEventListener('DOMContentLoaded', () => {
+            App.init();
+        });
+    </script>
+</body>
+</html>
+
+
